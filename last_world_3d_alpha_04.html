@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LAST WORLD 3D — Alpha 0.4</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #000}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start}
+.panel{background:#07131bcc;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);font-size:12px}
+#stats{line-height:1.7}#cross{position:absolute;left:50%;top:50%;font-size:20px;transform:translate(-50%,-50%);opacity:.7}
+#hint{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#07131bcc;padding:7px 12px;border-radius:20px}
+#controls{position:fixed;inset:auto 0 15px;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#joy{width:116px;height:116px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55;pointer-events:auto;position:relative;touch-action:none}
+#knob{position:absolute;width:46px;height:46px;left:33px;top:33px;border-radius:50%;background:#ffffff88;border:1px solid white}
+#rightBtns{display:flex;gap:10px;align-items:end;pointer-events:auto}
+.ctrl{border:1px solid #ffffff66;background:#0a1829bb;color:white;border-radius:14px;padding:13px 14px;font-weight:700;touch-action:manipulation}
+#look{position:fixed;right:0;top:24%;width:48%;height:55%;pointer-events:auto;touch-action:none}
+#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);background:#10251ddd;padding:8px 14px;border-radius:9px;opacity:0;transition:opacity .3s}
+@media(min-width:800px){#joy{width:130px;height:130px}#knob{left:39px;top:39px}#hint{bottom:24px}}
+</style></head>
+<body><div id="game"></div><div id="look"></div>
+<div id="hud">
+ <div id="top"><div class="panel"><b>LAST WORLD 3D</b><br>ALPHA 0.4 · SUPERVIVENCIA</div><div id="stats" class="panel">❤️ 100 &nbsp; ⚡ 100<br>🍖 100 &nbsp; 🌲 BOSQUE</div></div>
+ <div id="cross">+</div><div id="hint">Joystick: caminar · Arrastra a la derecha: mirar</div><div id="toast"></div>
+</div>
+<div id="controls"><div id="joy"><div id="knob"></div></div><div id="rightBtns"><button class="ctrl" id="run">CORRER</button><button class="ctrl" id="action">RECOGER</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb8c4); scene.fog=new THREE.FogExp2(0x9eb8c4,.0065);
+const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,650); camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x526044,2.0));
+const sun=new THREE.DirectionalLight(0xffe6c1,3.0);sun.position.set(-80,130,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+function noiseTexture(base,detail=1){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+ for(let i=0;i<9500*detail;i++){let v=Math.random()*80-40;x.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.random()*.12})`;let s=Math.random()*3+.4;x.fillRect(Math.random()*256,Math.random()*256,s,s)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,12);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const groundTex=noiseTexture('#59654b',1.4), roadTex=noiseTexture('#393b39',.7);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600,1,1),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+function mat(color,rough=1,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+const bark=mat(0x514638),leafMats=[mat(0x294936),mat(0x36583c),mat(0x496342)], rockMat=mat(0x77796f), concrete=mat(0x777a76), dark=mat(0x303638), glass=new THREE.MeshStandardMaterial({color:0x526d78,roughness:.22,metalness:.35});
+function tree(x,z,s=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,4,7),bark);trunk.position.y=2;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<4;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.2-i*.25,4.2,7),leafMats[i%3]);crown.position.y=4+i*1.1;crown.castShadow=true;g.add(crown)}
+ scene.add(g);
+}
+function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,1),rockMat);m.position.set(x,s*.45,z);m.rotation.set(Math.random(),Math.random(),Math.random());m.scale.y=.65;m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+// distant hills
+for(let i=0;i<24;i++){let a=i/24*Math.PI*2,r=205+Math.random()*35,h=24+Math.random()*32;let m=new THREE.Mesh(new THREE.ConeGeometry(35,h,7),mat(0x65766b));m.position.set(Math.cos(a)*r,h-3,Math.sin(a)*r);m.rotation.y=Math.random()*6;scene.add(m)}
+// forest and rocks
+for(let i=0;i<190;i++){let x=(Math.random()-.5)*360,z=(Math.random()-.5)*360;if(Math.abs(x)<14&&Math.abs(z)<35)continue;tree(x,z,.65+Math.random()*.85)}
+for(let i=0;i<90;i++)rock((Math.random()-.5)*300,(Math.random()-.5)*300,.5+Math.random()*1.5);
+// road
+let road=new THREE.Mesh(new THREE.PlaneGeometry(13,440),new THREE.MeshStandardMaterial({map:roadTex,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.set(0,.015,-70);road.receiveShadow=true;scene.add(road);
+for(let z=-280;z<150;z+=12){let line=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,5),mat(0xc6b88b));line.position.set(0,.04,z);scene.add(line)}
+// abandoned roadside buildings
+function building(x,z,w,h,d){
+ let b=new THREE.Group();b.position.set(x,0,z);
+ let body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),concrete);body.position.y=h/2;b.add(body);body.castShadow=true;body.receiveShadow=true;
+ for(let side of [-1,1]){let win=new THREE.Mesh(new THREE.BoxGeometry(w*.22,h*.22,.08),glass);win.position.set(side*w*.25,h*.65,d/2+.05);b.add(win)}
+ let roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.35,d+1),dark);roof.position.y=h+.15;b.add(roof);
+ scene.add(b);
+}
+building(-22,-35,15,10,13);building(23,-54,19,13,16);building(-30,-82,12,8,12);building(29,-100,15,11,14);
+// abandoned car
+const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(4,1.1,7),mat(0x59636a,.65,.35));chassis.position.y=1.15;car.add(chassis);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.5,1.4,3.6),glass);cabin.position.set(0,2.25,-.4);car.add(cabin);
+for(let x of [-2,2])for(let z of [-2.3,2.3]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.35,12),dark);w.rotation.z=Math.PI/2;w.position.set(x,.65,z);car.add(w)}
+car.position.set(8,0,-28);car.rotation.y=-.4;scene.add(car);
+// collectible markers
+const pickups=[];for(let i=0;i<14;i++){let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,0),mat(i%2?0x9d7850:0x8a9691));m.position.set((Math.random()-.5)*55,.65,-20-Math.random()*120);m.castShadow=true;scene.add(m);pickups.push(m)}
+let player=new THREE.Vector3(0,1.7,8),yaw=0,pitch=0,moveX=0,moveY=0,running=false,health=100,food=100,energy=100,items=0;
+camera.position.copy(player);
+const joy=document.querySelector('#joy'),knob=document.querySelector('#knob');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=42;if(len>max){dx*=max/len;dy*=max/len}knob.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;moveX=moveY=0;knob.style.transform='translate(0,0)'}}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+let lookOn=false,lastX=0,lastY=0;const look=document.querySelector('#look');
+look.addEventListener('pointerdown',e=>{lookOn=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(!lookOn)return;yaw-=(e.clientX-lastX)*.004;pitch-=(e.clientY-lastY)*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch));lastX=e.clientX;lastY=e.clientY});
+look.addEventListener('pointerup',()=>lookOn=false);look.addEventListener('pointercancel',()=>lookOn=false);
+document.querySelector('#run').onclick=()=>{running=!running;document.querySelector('#run').style.background=running?'#426b39dd':'#0a1829bb';toast(running?'Correr activado':'Correr desactivado')};
+function toast(s){let t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,1600)}
+document.querySelector('#action').onclick=()=>{let nearest=-1,dist=3;pickups.forEach((p,i)=>{if(!p.visible)return;let d=p.position.distanceTo(player);if(d<dist){dist=d;nearest=i}});if(nearest>=0){pickups[nearest].visible=false;items++;toast('Recurso recogido · Mochila: '+items)}else toast('Acércate a un recurso para recogerlo')};
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ let speed=(running?10:5)*dt;player.addScaledVector(right,moveX*speed);player.addScaledVector(forward,-moveY*speed);
+ player.x=Math.max(-285,Math.min(285,player.x));player.z=Math.max(-285,Math.min(285,player.z));
+ camera.position.copy(player);camera.rotation.set(pitch,yaw,0);
+ pickups.forEach((p,i)=>{if(p.visible)p.rotation.y+=dt*.7});
+ let day=.5+.5*Math.sin(elapsed*.025);sun.intensity=1.5+day*1.8;scene.background.setHSL(.55,.22,.48+day*.12);scene.fog.color.copy(scene.background);scene.fog.density=.0055+(1-day)*.002;
+ energy=Math.max(0,energy-dt*(running?1.8:.35));food=Math.max(0,food-dt*.06);
+ document.querySelector('#stats').innerHTML=`❤️ ${health.toFixed(0)} &nbsp; ⚡ ${energy.toFixed(0)}<br>🍖 ${food.toFixed(0)} &nbsp; 🎒 ${items} recursos`;
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
