@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101810">
+<title>LAST WORLD 3D — Alpha 0.3</title>
+<style>
+:root{--glass:rgba(7,14,10,.78);--edge:#ffffff36}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101810;color:#fff;font-family:system-ui,-apple-system,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--glass);border:1px solid var(--edge);border-radius:11px;backdrop-filter:blur(8px)}
+#brand{position:absolute;top:11px;left:11px;padding:8px 10px}
+#brand b{display:block;letter-spacing:2px;font-size:13px}#brand small{font-size:9px;color:#c1d0bc}
+#stats{position:absolute;top:11px;right:11px;width:128px;padding:9px}
+.meter{font-size:9px;letter-spacing:1px;margin-bottom:6px;color:#e2e9df}
+.track{height:6px;background:#ffffff25;border-radius:8px;overflow:hidden;margin-top:3px}
+.fill{height:100%;width:100%;background:#d75d55}#energy{background:#d7c76c}#food{background:#86b96b}
+#place{position:absolute;top:80px;left:50%;transform:translateX(-50%);font-size:10px;text-shadow:0 2px 5px #000;white-space:nowrap}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:19px;color:#ffffffad}
+#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;text-shadow:0 2px 5px #000;white-space:nowrap}
+#joy{position:absolute;left:18px;bottom:24px;width:122px;height:122px;border:1px solid #ffffff75;border-radius:50%;background:#ffffff18;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:37px;top:37px;width:46px;height:46px;border-radius:50%;background:#ffffff75;border:1px solid white}
+#look{position:absolute;right:0;bottom:0;width:62%;height:76%;pointer-events:auto;touch-action:none}
+.action{position:absolute;right:17px;bottom:37px;width:67px;height:67px;border-radius:50%;border:1px solid #ffffffa0;background:#1b3025e8;color:#fff;font-size:10px;font-weight:800;pointer-events:auto;touch-action:none}
+#run{bottom:113px}#attack{right:93px;bottom:113px;width:58px;height:58px}#use{right:93px;bottom:45px;width:58px;height:58px}
+#buttons{position:absolute;left:11px;top:105px;display:flex;gap:5px;pointer-events:auto}
+.small{border:1px solid var(--edge);background:var(--glass);color:#fff;border-radius:8px;padding:7px 9px;font-size:9px}
+#toast{position:absolute;top:20%;left:50%;transform:translateX(-50%);padding:9px 13px;background:#101a15e8;border-radius:8px;font-size:11px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#modal,#overlay{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;padding:18px;background:#0009;pointer-events:auto}
+#modalCard,#card{width:min(440px,100%);max-height:84vh;overflow:auto;padding:20px;background:#101b15f2;border:1px solid #ffffff35;border-radius:16px}
+#modalCard h2{font-size:18px;margin:0 0 12px}#modalCard p{font-size:12px;color:#d0dbcd;line-height:1.6}
+#modalCard button,#play{border:0;background:#6b925c;color:white;border-radius:8px;padding:12px 18px;font-size:11px;font-weight:800;margin:5px}
+#overlay{display:flex;background:linear-gradient(140deg,#050d09ed,#122319ef);text-align:center;z-index:5}
+#card h1{font-size:clamp(30px,8vw,43px);letter-spacing:5px;margin:0}
+#card .sub{font-size:10px;letter-spacing:3px;color:#a9c29e;margin:7px 0 20px}
+#card p{font-size:12px;line-height:1.7;color:#d3ddd0}
+#loading{font-size:11px;color:#bdcbb6;margin-top:9px}
+#minimap{position:absolute;right:12px;top:142px;width:92px;height:92px;border-radius:50%;border:1px solid #ffffff65;background:#15251dcc;overflow:hidden}
+#minimap canvas{width:100%;height:100%}
+@media(min-width:800px){#joy{width:140px;height:140px}#stick{left:46px;top:46px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel"><b>LAST WORLD</b><small>ALPHA 0.3 · SURVIVAL</small></div>
+ <div id="stats" class="panel">
+  <div class="meter">SALUD<div class="track"><div id="health" class="fill"></div></div></div>
+  <div class="meter">ENERGÍA<div class="track"><div id="energy" class="fill"></div></div></div>
+  <div class="meter">COMIDA<div class="track"><div id="food" class="fill"></div></div></div>
+ </div>
+ <div id="place">BOSQUE NORTE · SECTOR 01</div><div id="minimap"></div><div id="cross">+</div><div id="toast"></div>
+ <div id="buttons"><button class="small" id="bag">MOCHILA</button><button class="small" id="map">MAPA</button><button class="small" id="save">GUARDAR</button></div>
+ <div id="joy"><div id="stick"></div></div><div id="look"></div>
+ <button class="action" id="run">CORRER</button><button class="action" id="attack">ACCIÓN</button><button class="action" id="use">USAR</button>
+ <div id="hint">Joystick: caminar · Arrastra a la derecha: mirar</div>
+</div>
+<div id="modal"><div id="modalCard"><h2 id="modalTitle">MOCHILA</h2><div id="modalBody"></div><button id="close">CERRAR</button></div></div>
+<div id="overlay"><div id="card">
+ <h1>LAST WORLD</h1><div class="sub">EL MUNDO YA NO ES EL MISMO</div>
+ <p>Explora el territorio, reúne materiales, encuentra un vehículo y evita a las criaturas.</p>
+ <p><b>Controles:</b> joystick para moverte · lado derecho para mirar · ACCIÓN para defenderte · USAR para recoger o conducir.</p>
+ <button id="play" disabled>PREPARANDO…</button><div id="loading">Cargando mundo 3D…</div>
+ <p style="font-size:10px;color:#91a18d">Prototipo original · Alpha 0.3</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const $=s=>document.querySelector(s),root=$('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa99d);scene.fog=new THREE.FogExp2(0x9aa99d,.0024);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,1000);camera.position.set(0,1.7,5);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce8df,0x384333,1.9));const sun=new THREE.DirectionalLight(0xffe4bd,2);sun.position.set(-80,130,-60);scene.add(sun);
+const mats={
+ grass:new THREE.MeshStandardMaterial({color:0x526747,roughness:1}),road:new THREE.MeshStandardMaterial({color:0x343a38,roughness:1}),
+ trunk:new THREE.MeshStandardMaterial({color:0x49382b}),leaves:new THREE.MeshStandardMaterial({color:0x29472f,roughness:1}),
+ wall:new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),roof:new THREE.MeshStandardMaterial({color:0x454b47}),
+ glass:new THREE.MeshStandardMaterial({color:0x293e40,metalness:.2}),rock:new THREE.MeshStandardMaterial({color:0x777c70}),
+ metal:new THREE.MeshStandardMaterial({color:0x56605c,metalness:.3}),zombie:new THREE.MeshStandardMaterial({color:0x657a62}),
+ animal:new THREE.MeshStandardMaterial({color:0x98734d}),resource:new THREE.MeshStandardMaterial({color:0xc5a75b})
+};
+const rand=(a,b)=>{let n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};
+const chunks=new Map(),entities=[],resources=[],vehicles=[],CHUNK=100;
+let health=100,energy=100,food=100,started=false,vehicle=null,day=0,weatherClock=0,rain=false;
+const inventory={Madera:0,Piedra:0,Comida:0,Metal:0};
+const minimap=document.createElement('canvas');minimap.width=minimap.height=128;$('#minimap').appendChild(minimap);const mctx=minimap.getContext('2d');
+function box(g,x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);g.add(o);return o}
+function tree(g,x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.32*s,3.4*s,6),mats.trunk);t.position.set(x,1.7*s,z);g.add(t);let c=new THREE.Mesh(new THREE.ConeGeometry(2*s,5.8*s,7),mats.leaves);c.position.set(x,4.7*s,z);g.add(c)}
+function building(g,x,z,w=13,h=9,d=12){box(g,x,h/2,z,w,h,d,mats.wall);box(g,x,h+.15,z,w+.4,.35,d+.4,mats.roof);for(let s of [-1,1])box(g,x+s*(w/2+.05),h*.65,z,.08,1.8,2.4,mats.glass);box(g,x,1.35,z-d/2-.07,1.5,2.7,.12,mats.trunk)}
+function makeCar(g,x,z){let c=new THREE.Group();box(c,0,1,0,4,1.15,7,mats.metal);box(c,0,2,-.35,3.25,1.25,3.5,mats.wall);for(let wx of [-1.85,1.85])for(let wz of [-2.25,2.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.42,12),mats.trunk);w.rotation.z=Math.PI/2;w.position.set(wx,.62,wz);c.add(w)}c.position.set(x,0,z);g.add(c);vehicles.push({mesh:c,occupied:false})}
+function addCreature(x,z,type){let g=new THREE.Group();if(type==='zombie'){box(g,0,1.02,0,.65,1.05,.38,mats.zombie);let h=new THREE.Mesh(new THREE.SphereGeometry(.28,8,7),mats.zombie);h.position.y=1.78;g.add(h);for(let sx of [-.48,.48])box(g,sx,1.15,.02,.18,.8,.2,mats.zombie)}else{box(g,0,.65,0,.65,.65,1.15,mats.animal);let h=new THREE.Mesh(new THREE.SphereGeometry(.27,8,7),mats.animal);h.position.set(0,.85,-.62);g.add(h);for(let sx of [-.23,.23])for(let sz of [-.36,.36]){let l=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.55,6),mats.trunk);l.position.set(sx,.28,sz);g.add(l)}}g.position.set(x,0,z);scene.add(g);entities.push({mesh:g,type,home:new THREE.Vector3(x,0,z),phase:Math.random()*6,alive:true})}
+function addResource(x,z,type){let o=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,0),mats.resource);o.position.set(x,.65,z);scene.add(o);resources.push({mesh:o,type,active:true})}
+function makeChunk(cx,cz){let key=`${cx},${cz}`;if(chunks.has(key))return;let g=new THREE.Group(),ground=new THREE.Mesh(new THREE.PlaneGeometry(CHUNK,CHUNK),mats.grass);ground.rotation.x=-Math.PI/2;ground.position.set(cx*CHUNK,-.04,cz*CHUNK);g.add(ground);
+if(rand(cx+10,cz+20)>.4){let road=new THREE.Mesh(new THREE.PlaneGeometry(11,CHUNK),mats.road);road.rotation.x=-Math.PI/2;road.position.set(cx*CHUNK,.005,cz*CHUNK);g.add(road)}
+for(let i=0;i<24;i++){let x=cx*CHUNK+(rand(cx*43+i,cz*71+i)-.5)*92,z=cz*CHUNK+(rand(cx*19+i,cz*31+i)-.5)*92;if(rand(i+cx*7,cz*9)>.18)tree(g,x,z,.75+rand(i,cz)*.5);else{let r=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1),mats.rock);r.position.set(x,.6,z);g.add(r)}}
+if(rand(cx+100,cz+200)>.68){for(let i=0;i<5;i++)building(g,cx*CHUNK-34+i*17,cz*CHUNK-29,12,7+rand(i,cx)*7,12);if(rand(cx,cz)>.4)makeCar(g,cx*CHUNK+25,cz*CHUNK+15)}
+scene.add(g);chunks.set(key,g);
+if(rand(cx+300,cz+500)>.30){for(let i=0;i<2;i++)addCreature(cx*CHUNK+(rand(i+cx,cz+3)-.5)*65,cz*CHUNK+(rand(i+cz,cx+7)-.5)*65,'zombie')}
+if(rand(cx+700,cz+900)>.2)addCreature(cx*CHUNK+(rand(cx,cz+31)-.5)*65,cz*CHUNK+(rand(cz,cx+41)-.5)*65,'deer');
+for(let i=0;i<3;i++)addResource(cx*CHUNK+(rand(i+cx*3,cz+8)-.5)*75,cz*CHUNK+(rand(i+cz*5,cx+9)-.5)*75,['Madera','Piedra','Comida','Metal'][Math.floor(rand(i,cx+cz)*4)]);
+}
+function updateWorld(){let cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK);for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)makeChunk(cx+x,cz+z);for(let [k,g] of chunks){let [x,z]=k.split(',').map(Number);if(Math.abs(x-cx)>2||Math.abs(z-cz)>2){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(k)}}$('#place').textContent=(Math.abs(cx)+Math.abs(cz)>3?'TIERRAS LEJANAS':'ZONA ABANDONADA')+` · SECTOR ${String(Math.abs(cx)+Math.abs(cz)+1).padStart(2,'0')}`}
+let yaw=0,pitch=0,jx=0,jy=0,sprinting=false;const keys={};
+function move(dt){let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0),x=(kx||ky)?kx:jx,y=(kx||ky)?ky:jy,moving=Math.abs(x)+Math.abs(y)>.04,sprint=sprinting&&energy>1&&moving,speed=sprint?11:6.2,len=Math.hypot(x,y)||1,f=-y/len,s=x/len;
+if(moving){let dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;if(vehicle){vehicle.mesh.position.x+=dx*2;vehicle.mesh.position.z+=dz*2;camera.position.x=vehicle.mesh.position.x;camera.position.z=vehicle.mesh.position.z+1.4}else{camera.position.x+=dx;camera.position.z+=dz}}
+camera.position.y=1.7+(moving?Math.sin(performance.now()*.009)*.025:0);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;energy=sprint?Math.max(0,energy-22*dt):Math.min(100,energy+10*dt);food=Math.max(0,food-.025*dt)}
+function creatures(dt){for(let e of entities){if(!e.alive)continue;let p=e.mesh.position,d=p.distanceTo(camera.position);if(e.type==='zombie'&&d<28){let dx=camera.position.x-p.x,dz=camera.position.z-p.z,l=Math.hypot(dx,dz)||1;p.x+=dx/l*1.5*dt;p.z+=dz/l*1.5*dt;e.mesh.rotation.y=Math.atan2(dx,dz);if(d<1.5&&Math.random()<.012){health=Math.max(0,health-4);toast('¡Cuidado! Una criatura te alcanzó')}}else if(e.type!=='zombie'){e.phase+=dt*.65;p.x=e.home.x+Math.sin(e.phase)*3;p.z=e.home.z+Math.cos(e.phase*.7)*3;e.mesh.rotation.y=Math.sin(e.phase)*.5}}}
+function toast(s){let t=$('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.opacity=0,1700)}
+function interact(){let r=resources.filter(v=>v.active).sort((a,b)=>a.mesh.position.distanceTo(camera.position)-b.mesh.position.distanceTo(camera.position))[0];if(r&&r.mesh.position.distanceTo(camera.position)<3.5){r.active=false;scene.remove(r.mesh);inventory[r.type]++;toast('Recolectaste: '+r.type);return}let v=vehicles.find(v=>v.mesh.position.distanceTo(camera.position)<4);if(v){if(vehicle===v){vehicle=null;camera.position.x=v.mesh.position.x+3;camera.position.z=v.mesh.position.z;toast('Saliste del vehículo')}else if(!vehicle){vehicle=v;toast('Vehículo activado: usa el joystick para conducir')}return}toast('Acércate a un recurso o vehículo para usarlo')}
+function attack(){let z=entities.filter(e=>e.alive&&e.type==='zombie').sort((a,b)=>a.mesh.position.distanceTo(camera.position)-b.mesh.position.distanceTo(camera.position))[0];if(z&&z.mesh.position.distanceTo(camera.position)<3.2){z.alive=false;scene.remove(z.mesh);inventory.Metal++;toast('Te defendiste · +1 metal')}else toast('No hay criaturas cerca')}
+function modal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').style.display='flex'}
+$('#bag').onclick=()=>modal('MOCHILA',`<p>🪵 Madera: ${inventory.Madera}</p><p>🪨 Piedra: ${inventory.Piedra}</p><p>🥫 Comida: ${inventory.Comida}</p><p>⚙️ Metal: ${inventory.Metal}</p><p>Salud ${Math.round(health)} · Energía ${Math.round(energy)} · Comida ${Math.round(food)}</p><button id="eat">COMER</button>`);
+$('#map').onclick=()=>modal('MAPA',`<p>Sector X: ${Math.floor(camera.position.x/CHUNK)} · Sector Z: ${Math.floor(camera.position.z/CHUNK)}</p><p>El mapa se amplía a medida que exploras. Los puntos cercanos se muestran en el radar.</p>`);
+$('#save').onclick=()=>{try{localStorage.setItem('lw03',JSON.stringify({x:camera.position.x,z:camera.position.z,yaw,pitch,health,energy,food,inventory}));toast('Partida guardada en este navegador')}catch(e){toast('No se pudo guardar')}};
+$('#close').onclick=()=>$('#modal').style.display='none';
+$('#modalBody').addEventListener('click',e=>{if(e.target.id==='eat'){if(inventory.Comida>0){inventory.Comida--;food=Math.min(100,food+25);health=Math.min(100,health+5);toast('Has comido');$('#bag').click()}else toast('No tienes comida')}});
+$('#use').onclick=interact;$('#attack').onclick=attack;
+const joy=$('#joy'),stick=$('#stick'),look=$('#look');let joyId=null,lookId=null,lx=0,ly=0;
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),m=38;if(l>m){dx=dx/l*m;dy=dy/l*m}stick.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/m;jy=dy/m});
+function endJoy(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
+look.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lx,dy=e.clientY-ly;yaw-=dx*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch-dy*.0038));lx=e.clientX;ly=e.clientY});
+function endLook(e){if(e.pointerId===lookId)lookId=null}look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel',endLook);
+$('#run').addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;$('#run').setPointerCapture(e.pointerId)});$('#run').addEventListener('pointerup',()=>sprinting=false);$('#run').addEventListener('pointercancel',()=>sprinting=false);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift')sprinting=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')sprinting=false});
+function drawMap(){mctx.clearRect(0,0,128,128);mctx.fillStyle='#263c2b';mctx.fillRect(0,0,128,128);mctx.strokeStyle='#788274';mctx.lineWidth=5;mctx.beginPath();mctx.moveTo(64,0);mctx.lineTo(64,128);mctx.stroke();for(let e of entities){if(!e.alive)continue;let dx=(e.mesh.position.x-camera.position.x)*.55,dy=(e.mesh.position.z-camera.position.z)*.55;if(Math.abs(dx)<60&&Math.abs(dy)<60){mctx.fillStyle=e.type==='zombie'?'#e16c5f':'#d5bd77';mctx.beginPath();mctx.arc(64+dx,64+dy,3,0,Math.PI*2);mctx.fill()}}mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(64,64,3,0,Math.PI*2);mctx.fill()}
+function updateWeather(dt){day=(day+dt*.00065)%1;sun.intensity=.45+Math.max(0,Math.sin(day*Math.PI*2))*1.7;weatherClock+=dt;if(weatherClock>115){weatherClock=0;rain=Math.random()>.55;scene.fog.density=rain?.004:.0024;toast(rain?'La niebla aumenta':'El cielo se despeja')}}
+$('#play').onclick=()=>{started=true;$('#overlay').style.display='none'};
+makeChunk(0,0);updateWorld();$('#loading').textContent='Mundo listo. Pulsa para comenzar.';$('#play').disabled=false;$('#play').textContent='ENTRAR AL MUNDO';
+try{let s=JSON.parse(localStorage.getItem('lw03')||'null');if(s){camera.position.set(s.x,1.7,s.z);yaw=s.yaw||0;pitch=s.pitch||0;health=s.health??100;energy=s.energy??100;food=s.food??100;Object.assign(inventory,s.inventory||{});updateWorld()}}catch(e){}
+let prev=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;if(started){move(dt);updateWorld();creatures(dt);updateWeather(dt);drawMap()}$('#health').style.width=health+'%';$('#energy').style.width=energy+'%';$('#food').style.width=food+'%';renderer.render(scene,camera)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
+</script>
+</body></html>
